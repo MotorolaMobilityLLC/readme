@@ -1,0 +1,274 @@
+Motorola kernel-sprd build
+=====================
+
+Builds the kernel component from the public Motorola kernel tree for UMS512
+(sharkl5Pro), Android R, Linux 4.14.
+Source tag: MotorolaMobilityLLC/kernel-sprd MMI-ROQ31.166-112.
+The project contains the public kernel tree, this script and this README.
+The toolchain is external and must be set explicitly.
+
+REQUIREMENTS
+------------
+Linux x86-64 host with Bash, GNU Make and the usual kernel build helpers
+(bc, bison, flex, OpenSSL and libelf headers, dtc).
+
+The script does not discover or configure a toolchain. Before running it,
+set these variables in the current shell:
+
+  CROSS_COMPILE   toolchain prefix
+  CC              C compiler
+  LD              linker
+
+Optional:
+
+  CLANG_TRIPLE    Clang target triple (default: aarch64-linux-gnu-)
+  DEFCONFIG       kernel config (default: sprd_sharkl5Pro_defconfig)
+  JOBS            make parallelism (default: nproc)
+
+Verified toolchain package:
+  Clang 11.0.2 (r383902b), LLD 11
+  GCC 4.9 (aarch64-linux-android-4.9)
+  <package>/prebuilts/clang/host/linux-x86/clang-r383902b
+  <package>/bsp/toolchain/prebuilts/gcc/.../aarch64-linux-android-4.9
+
+The public tag has no prebuilts/ or toolchain/ directory. The package above
+is an external input; it is not included in this project.
+
+ACQUISITION
+-----------
+Host helpers are normal distribution packages. On Debian/Ubuntu:
+
+  sudo apt install build-essential bc bison flex libssl-dev libelf-dev device-tree-compiler
+
+The target compiler is not a normal distribution package. The verified
+combination is the Android 11 AOSP prebuilt toolchain:
+
+  prebuilts/clang/host/linux-x86/clang-r383902b
+  prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9
+
+AOSP references:
+  https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+/refs/heads/android11-release/clang-r383902b
+  https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+/refs/heads/android11-release
+
+Copy both from a complete Android 11 tree, or fetch those AOSP projects,
+and place them under a package root matching the paths in MANUAL SETUP.
+--check validates paths and executability, not versions.
+
+MANUAL SETUP
+------------
+Set the four tool variables once per shell. The example uses the package
+installed on this machine; replace the path if it is elsewhere.
+
+  export TOOLCHAIN=/home/sbh/ws/toolchains/android-r
+  export CROSS_COMPILE="$TOOLCHAIN/bsp/toolchain/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-"
+  export CC="$TOOLCHAIN/prebuilts/clang/host/linux-x86/clang-r383902b/bin/clang"
+  export LD="$TOOLCHAIN/prebuilts/clang/host/linux-x86/clang-r383902b/bin/ld.lld"
+  export CLANG_TRIPLE=aarch64-linux-gnu-
+  export LD_LIBRARY_PATH="$TOOLCHAIN/prebuilts/clang/host/linux-x86/clang-r383902b/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+The script consumes CROSS_COMPILE, CC, LD and CLANG_TRIPLE. It does not read
+a config file or search the filesystem for a compiler.
+
+LAYOUT
+------
+  <work-dir>/
+  |-- build_kernel.sh
+  |-- README.txt
+  |-- source.tar.gz         # exact public tag archive
+  |-- source-info.txt       # archive hash and kernel version
+  `-- kernel/               # complete public kernel source tree
+
+The script can be launched from the project root or from kernel/. When
+launched from the project root it enters kernel/ automatically.
+
+USAGE
+-----
+  cd <work-dir>
+
+  ./build_kernel.sh --check   # validate tree and tool variables
+  ./build_kernel.sh           # clean build
+  ./build_kernel.sh --help
+
+The out/ directory is created under kernel/ and is removed before
+configuration.
+
+OUTPUT
+-------
+  kernel/out/arch/arm64/boot/Image
+  kernel/out/arch/arm64/boot/dts/**/*.dtb
+  kernel/out/arch/arm64/boot/dts/**/*.dtbo
+  kernel/out/**/*.ko
+
+The final summary reports the kernel release and DTB/DTBO/module counts.
+
+NOTES
+-----
+The build uses sprd_sharkl5Pro_defconfig and builds Image, dtbs and in-tree
+modules only. It does not download source, use envsetup.sh/lunch, build BSP
+external modules, create dist/ or dtb.img/dtbo.img, or test on hardware.
+
+Verified from the clean public tag tree with the toolchain above: kernel
+4.14.193, Image 23 MB, 7 DTB, 12 DTBO and 7 in-tree modules. The only
+warnings were repeated USB_CABLE Kconfig type-redefinition warnings.
+
+
+Save the following content as an executable shell script(build_kernel.sh) and perform the compilation operation:
+#!/bin/bash
+#
+# UMS512 kernel build: Motorola kernel-sprd / Android R / Linux 4.14.
+#
+# Source: MotorolaMobilityLLC/kernel-sprd, tag MMI-ROQ31.166-112.
+# Run from the project root or kernel root. Source acquisition, manifests,
+# Git history and directory selection are outside this script.
+set -euo pipefail
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+
+if [[ -f $PWD/Makefile && -f $PWD/arch/arm64/Makefile ]]; then
+    :
+elif [[ -f "$script_dir/kernel/Makefile" && -f "$script_dir/kernel/arch/arm64/Makefile" ]]; then
+    cd "$script_dir/kernel"
+else
+    echo "error: kernel tree not found; run from the project root or kernel root" >&2
+    exit 1
+fi
+
+readonly arch=arm64
+readonly clang_triple=${CLANG_TRIPLE:-aarch64-linux-gnu-}
+readonly defconfig=${DEFCONFIG:-sprd_sharkl5Pro_defconfig}
+readonly jobs=${JOBS:-$(nproc 2>/dev/null || echo 1)}
+
+cross=${CROSS_COMPILE:-}
+cc=${CC:-}
+ld=${LD:-}
+
+usage() {
+    cat <<'EOF'
+UMS512 kernel build: Motorola kernel-sprd / Android R / Linux 4.14.
+
+Usage:
+  ./build_kernel.sh [--check]
+  ./build_kernel.sh --help
+
+Run this script from the project root or the kernel root. It does not
+download source, invoke envsetup.sh/lunch, or build BSP external modules.
+
+The script does not discover a toolchain. Set CROSS_COMPILE, CC and LD in
+the environment before running; see README for the required package.
+
+Options:
+  --check   Validate the kernel tree and environment variables, then exit.
+  --help    Show this help.
+
+Environment (required):
+  CROSS_COMPILE   Toolchain prefix
+  CC              C compiler
+  LD              Linker
+
+Environment (optional):
+  CLANG_TRIPLE    Clang target triple (default: aarch64-linux-gnu-)
+  DEFCONFIG       Kernel defconfig (default: sprd_sharkl5Pro_defconfig)
+  JOBS            Parallel make jobs (default: nproc)
+
+Output:
+  out/arch/arm64/boot/Image
+  out/arch/arm64/boot/dts/**/*.dtb, *.dtbo
+  out/**/*.ko
+
+The existing out/ directory is removed before configuration.
+EOF
+}
+
+die() {
+    echo "error: $*" >&2
+    exit 1
+}
+
+check_command() {
+    local label=$1 cmd=$2
+    if [[ $cmd == */* ]]; then
+        [[ -x $cmd ]] || die "$label is not executable: $cmd"
+    else
+        command -v "$cmd" >/dev/null 2>&1 || die "$label not found in PATH: $cmd"
+    fi
+}
+
+kernel_version() {
+    awk '
+        /^VERSION =/    { v=$3 }
+        /^PATCHLEVEL =/ { p=$3 }
+        /^SUBLEVEL =/   { s=$3 }
+        END { if (v && p && s) print v "." p "." s }
+    ' Makefile
+}
+
+check_environment() {
+    [[ -f Makefile ]] || die "not a kernel tree: Makefile not found in $PWD"
+    [[ -f arch/arm64/Makefile ]] || die "not an arm64 kernel tree: arch/arm64/Makefile not found"
+    [[ -f arch/arm64/configs/$defconfig ]] || die "defconfig not found: arch/arm64/configs/$defconfig"
+    [[ $jobs =~ ^[1-9][0-9]*$ ]] || die "JOBS must be a positive integer: $jobs"
+
+    if [[ -z $cross || -z $cc || -z $ld ]]; then
+        die "CROSS_COMPILE, CC and LD must be set (see README)"
+    fi
+
+    check_command make make
+    check_command CC "$cc"
+    check_command LD "$ld"
+}
+
+print_environment() {
+    local version
+    version=$(kernel_version)
+    echo "source tree:  $PWD"
+    echo "kernel:       ${version:-unknown}"
+    echo "defconfig:    $defconfig"
+    echo "jobs:         $jobs"
+    echo "CROSS_COMPILE=$cross"
+    echo "CC=           $cc"
+    echo "LD=           $ld"
+    echo "CLANG_TRIPLE= $clang_triple"
+}
+
+case ${1:-} in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+    --check)
+        check_environment
+        print_environment
+        exit 0
+        ;;
+    '')
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac
+
+check_environment
+echo '=== UMS512 kernel build ==='
+print_environment
+
+rm -rf out
+make_args=(O=out ARCH="$arch" CROSS_COMPILE="$cross" CC="$cc" LD="$ld" CLANG_TRIPLE="$clang_triple")
+make -j"$jobs" "${make_args[@]}" "$defconfig"
+make -j"$jobs" "${make_args[@]}" olddefconfig
+make -j"$jobs" "${make_args[@]}" Image dtbs modules
+
+image=out/arch/arm64/boot/Image
+[[ -s $image ]] || die "build finished but $image is missing"
+release=$(cat out/include/config/kernel.release 2>/dev/null || echo unknown)
+dtbs=$(find out/arch/arm64/boot/dts -type f -name '*.dtb' 2>/dev/null | wc -l)
+dtbos=$(find out/arch/arm64/boot/dts -type f -name '*.dtbo' 2>/dev/null | wc -l)
+modules=$(find out -type f -name '*.ko' 2>/dev/null | wc -l)
+
+echo '=== Build complete ==='
+echo "release: $release"
+echo "Image:   $image"
+echo "DTBs:    $dtbs"
+echo "DTBOs:   $dtbos"
+echo "modules: $modules"
+
