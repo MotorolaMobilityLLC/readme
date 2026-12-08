@@ -1,0 +1,196 @@
+A171WEH.36-18 For motorola edge 70 fusion
+
+Kernel Modules:
+---------------
+export top_dir=$PWD
+
+# AOSP & Kernel Build Repositories
+git clone https://android.googlesource.com/platform/bionic $top_dir/bionic
+git clone https://android.googlesource.com/kernel/common $top_dir/kernel_platform/common
+git clone https://android.googlesource.com/kernel/build $top_dir/kernel_platform/build/kernel
+git clone https://android.googlesource.com/kernel/build/bazel_common_rules $top_dir/kernel_platform/build/bazel_common_rules
+git clone https://android.googlesource.com/kernel/bootloader/edk2 $top_dir/kernel_platform/bootable/bootloader/edk2
+
+# External Dependencies
+git clone https://android.googlesource.com/platform/external/bazel-skylib $top_dir/kernel_platform/external/bazel-skylib
+git clone https://android.googlesource.com/platform/external/dtc $top_dir/kernel_platform/external/dtc
+git clone https://android.googlesource.com/platform/external/python/absl-py $top_dir/kernel_platform/external/python/absl-py
+git clone https://android.googlesource.com/platform/external/stardoc $top_dir/kernel_platform/external/stardoc
+
+# Prebuilts Toolchains & Tools
+git clone https://android.googlesource.com/kernel/prebuilts/bazel/linux-x86_64 $top_dir/kernel_platform/prebuilts/bazel/linux-x86_64
+git clone https://android.googlesource.com/kernel/prebuilts/build-tools $top_dir/kernel_platform/prebuilts/build-tools
+git clone https://android.googlesource.com/kernel/prebuilts/kernel-build-tools $top_dir/kernel_platform/prebuilts/kernel-build-tools
+git clone https://android.googlesource.com/platform/prebuilts/clang-tools $top_dir/kernel_platform/prebuilts/clang-tools
+git clone https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 $top_dir/kernel_platform/prebuilts/clang/host/linux-x86
+git clone https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8 $top_dir/kernel_platform/prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8
+git clone https://android.googlesource.com/platform/prebuilts/jdk/jdk11 $top_dir/kernel_platform/prebuilts/jdk/jdk11
+git clone https://android.googlesource.com/toolchain/prebuilts/ndk/r23 $top_dir/kernel_platform/prebuilts/ndk-r23
+git clone https://android.googlesource.com/platform/prebuilts/gas/linux-x86 $top_dir/kernel_platform/prebuilts/gas/linux-x86
+
+# Build Tools
+git clone https://android.googlesource.com/platform/system/tools/mkbootimg $top_dir/kernel_platform/tools/mkbootimg
+
+# GKI
+# git clone https://git.codelinaro.org/clo/la/kernel/gki $top_dir/kernel_platform/gki
+
+---
+
+Download kernel source code. Rename kernel-msm folder to $top_dir/kernel_platform/msm-kernel
+
+export KERNEL_VARIANT=gki
+export TARGET_PRODUCT=marvel
+export TARGET_BOARD_PLATFORM='pineapple'
+export KERNEL_DIR=./msm-kernel
+
+export ANDROID_BUILD_TOP=$PWD
+export ROOT_DIR=$PWD/kernel_platform
+export ANDROID_KP_OUT_DIR="${ROOT_DIR}/out/msm-kernel-${TARGET_BOARD_PLATFORM}-${KERNEL_VARIANT}"
+export ANDROID_EXT_MODULES_COMMON_OUT=$ANDROID_BUILD_TOP/out/target/product/$TARGET_PRODUCT/obj/DLKM_OBJ
+export ANDROID_EXT_MODULES_OUT=${ANDROID_EXT_MODULES_COMMON_OUT}/kernel_platform
+export DIST_DIR=${ANDROID_KP_OUT_DIR}/dist
+export HOST_DIR=${ANDROID_KP_OUT_DIR}/host
+export UNSTRIPPED_DIR=${DIST_DIR}/unstripped
+export MODULES_STAGING_DIR=${ANDROID_EXT_MODULES_OUT}/staging
+export MODULES_PRIVATE_DIR=${ANDROID_EXT_MODULES_OUT}/private
+export MODULE_UAPI_HEADERS_DIR=${ANDROID_EXT_MODULES_OUT}/module_uapi_headers
+
+export CLANG_TRIPLE= CROSS_COMPILE= CROSS_COMPILE_COMPAT= CROSS_COMPILE_ARM32= ARCH=arm64 SUBARCH= MAKE_GOALS="modules dtbs"
+export HOSTCC=clang HOSTCXX=clang++ CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf OBJSIZE=llvm-size STRIP=llvm-strip
+export CC_LD_ARG="LLVM=1 DEPMOD=depmod DTC=$ROOT_DIR/build/kernel/build-tools/path/linux-x86/dtc"
+export MAKE_ARGS=''
+export MAKEFLAGS='-j96'
+export USERCFLAGS="--target=aarch64-linux-android31 --sysroot=${ROOT_DIR}/prebuilts/ndk-r23/toolchains/llvm/prebuilt/linux-x86_64/sysroot -Wno-unused-function"
+export USERLDFLAGS="-fuse-ld=lld --rtlib=compiler-rt --target=aarch64-linux-android31"
+export KCPPFLAGS="-ffile-prefix-map=${ROOT_DIR}/${KERNEL_DIR}/= -ffile-prefix-map=${ROOT_DIR}/="
+export LD_LIBRARY_PATH="${ROOT_DIR}/prebuilts/kernel-build-tools/linux-x86/lib64"
+export HOSTCFLAGS="--sysroot=${ROOT_DIR}/build/kernel/build-tools/sysroot -I${ROOT_DIR}/prebuilts/kernel-build-tools/linux-x86/include "
+export HOSTLDFLAGS="--sysroot=${ROOT_DIR}/build/kernel/build-tools/sysroot -L ${ROOT_DIR}/prebuilts/kernel-build-tools/linux-x86/lib64 -fuse-ld=lld --rtlib=compiler-rt "
+export SUBTARGET_REGEX=".*"
+
+MOTO_TARGET_DEFCONFIG=${ROOT_DIR}/${KERNEL_DIR}/arch/$ARCH/configs/vendor/ext_config/moto_fragment.config
+if [ ! -f ${MOTO_TARGET_DEFCONFIG} ]; then
+cat kernel_platform/msm-kernel/arch/$ARCH/configs/vendor/ext_config/moto-$TARGET_BOARD_PLATFORM.config kernel_platform/msm-kernel/arch/$ARCH/configs/vendor/ext_config/moto-$TARGET_BOARD_PLATFORM-$TARGET_PRODUCT.config kernel_platform/msm-kernel/arch/$ARCH/configs/vendor/ext_config/moto-$TARGET_BOARD_PLATFORM-$KERNEL_VARIANT.config >> ${MOTO_TARGET_DEFCONFIG}
+fi
+
+MOTO_TARGET_PRODUCT_BZL=${ROOT_DIR}/${KERNEL_DIR}/moto_product.bzl
+if [ ! -f ${MOTO_TARGET_PRODUCT_BZL} ]; then
+echo "# this is auto generated moto kernel product config" > $MOTO_TARGET_PRODUCT_BZL
+echo "mmi_product_name = \"$TARGET_PRODUCT\"" >> $MOTO_TARGET_PRODUCT_BZL
+echo "mmi_product_type = \"$TARGET_PRODUCT\"" >> $MOTO_TARGET_PRODUCT_BZL
+fi
+if [ ! -f $ROOT_DIR/build.config ]; then
+echo """[ -z \"\${VARIANT}\" ] && VARIANT=gki
+KERNEL_DIR=./msm-kernel
+. ./msm-kernel/build.config.msm.pineapple
+""" | tee $ROOT_DIR/build.config
+fi
+
+cd ${ROOT_DIR}
+
+ln -s ../msm-kernel/msm_kernel_extensions.bzl build/msm_kernel_extensions.bzl
+ln -fs ../vendor;ln -fs ../motorola
+
+export build_flags=("--//msm-kernel:skip_abl=true" "--//msm-kernel:skip_abi=true" "--user_kmi_symbol_lists=//msm-kernel:android/abi_gki_aarch64_qcom" "--ignore_missing_projects")
+
+$ROOT_DIR/tools/bazel query --ui_event_filters=-info --noshow_progress 'filter("pineapple_gki.*_dist$", attr(generator_function, define_msm_platforms, msm-kernel/...))'
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} "//msm-kernel:pineapple_gki_dist_hermetic_exec_toolchain_deps" --distdir="$HOST_DIR"
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} "//msm-kernel:pineapple_gki_env" --distdir="$HOST_DIR"
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} "//msm-kernel:pineapple_gki_dtc" --distdir="$DIST_DIR"
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} //msm-kernel:pineapple_gki_dtc_dist --distdir="$DIST_DIR"
+
+$ROOT_DIR/tools/bazel run ${build_flags[@]} //msm-kernel:pineapple_gki_dtc_dist --distdir="$DIST_DIR"
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} //msm-kernel:pineapple_gki_headers --distdir="$DIST_DIR"
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} //msm-kernel:pineapple_gki_config  --distdir="$DIST_DIR"
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} //msm-kernel:pineapple_gki_build_config --distdir="$DIST_DIR"
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} //msm-kernel:pineapple_gki_dist  --distdir="$DIST_DIR"
+
+$ROOT_DIR/tools/bazel run ${build_flags[@]} //msm-kernel:pineapple_gki_dist --distdir="$DIST_DIR"
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} //msm-kernel:pineapple_gki_images --distdir="$DIST_DIR"
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} //msm-kernel:pineapple_gki_modules_install --distdir="$DIST_DIR"
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} //msm-kernel:pineapple_gki_modules_prepare --distdir="$DIST_DIR"
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} //msm-kernel:pineapple_gki/pineapple-dpm-overlay.dtbo --distdir="$DIST_DIR"
+
+$ROOT_DIR/tools/bazel build ${build_flags[@]} //msm-kernel:pineapple_gki_images_dtbo --distdir="$DIST_DIR"
+
+################################################################################
+
+# setting up Android tree for compiling modules
+
+export PATH=${ANDROID_KP_OUT_DIR}/host/bin:${ROOT_DIR}/build/kernel/build-tools/path/linux-x86:${ROOT_DIR}/tools/libufdt/utils/src:${ROOT_DIR}/prebuilts/clang/host/linux-x86/clang-r487747c/bin:/usr/bin
+
+export OUT_DIR=${ANDROID_EXT_MODULES_OUT}/${KERNEL_DIR}
+
+mkdir -p ${OUT_DIR}/
+
+cd ${ROOT_DIR}/${KERNEL_DIR}
+
+make O=${OUT_DIR} ${CC_LD_ARG} ${MAKE_ARGS} olddefconfig
+KCONFIG_NOSILENTUPDATE=1 make ${MAKEFLAGS} O=${OUT_DIR} ${CC_LD_ARG} ${MAKE_ARGS} modules_prepare
+
+################################################################################
+
+# Compiling vendor devicetree overlays
+
+cd ${ROOT_DIR}
+MAKE_ARGS=" KBUILD_MIXED_TREE=${DIST_DIR}"
+
+for project in $(cd ${ANDROID_BUILD_TOP} && find -L vendor/ -type d -name "*-devicetree");  do
+if [ -e "${ANDROID_BUILD_TOP}/${project}/Makefile" ]; then
+cd ${ROOT_DIR}&& EXT_MODULES=../${project}
+mkdir -p ${ANDROID_EXT_MODULES_OUT}/${EXT_MODULES}
+make -C ${EXT_MODULES} M=../${EXT_MODULES} KERNEL_SRC=${ROOT_DIR}/${KERNEL_DIR} O=${OUT_DIR} ${CC_LD_ARG} ${MAKE_ARGS}
+fi
+done
+
+################################################################################
+
+# Qcom DLKM
+
+cd ${ROOT_DIR}
+for EXT_MOD_REL in $(/usr/bin/grep -rn 'Build_external_kernelmodule.mk'  vendor|cut -d : -f 1|rev|cut -d "/" -f 2-|rev|sort -u);do
+ALLOW_UNSAFE_DDK_HEADERS=$(awk -F'LOCAL_MODULE_DDK_ALLOW_UNSAFE_HEADERS := ' '/LOCAL_MODULE_DDK_ALLOW_UNSAFE_HEADERS := / {print $2}' $EXT_MOD_REL/Android.mk)
+if [ "$ALLOW_UNSAFE_DDK_HEADERS" != '' ]; then
+build_flags+=("--allow_ddk_unsafe_headers")
+fi
+if [ $EXT_MOD_REL == 'vendor/qcom/opensource/wlan/qcacld-3.0' ]; then
+SUBTARGET_REGEX='all.*'
+fi
+filter_regex="${TARGET_BOARD_PLATFORM/_/-}_${KERNEL_VARIANT/_/-}_${SUBTARGET_REGEX:-.*}_dist$"
+pkg_path="$EXT_MOD_REL";until [ -f "${pkg_path}/BUILD.bazel" ]; do pkg_path="$(dirname "$pkg_path")";done
+build_target=$(./tools/bazel query --ui_event_filters=-info --noshow_progress "filter('${filter_regex}', //${pkg_path}/...)")
+./tools/bazel run ${build_flags[@]} "$build_target" -- --dist_dir="${ANDROID_EXT_MODULES_COMMON_OUT}/${EXT_MOD_REL}"
+done
+
+${ROOT_DIR}/tools/bazel run --//msm-kernel:skip_abl=true --//msm-kernel:skip_abi=true --user_kmi_symbol_lists="//msm-kernel:android/abi_gki_aarch64_qcom" --ignore_missing_projects //vendor/qcom/opensource/camera-kernel:pineapple_gki_volcano_camera_dist -- --dist_dir=${OUT_DIR}/../../vendor/qcom/opensource/camera-kernel
+
+${ROOT_DIR}/tools/bazel run --//msm-kernel:skip_abl=true --//msm-kernel:skip_abi=true --user_kmi_symbol_lists="//msm-kernel:android/abi_gki_aarch64_qcom" --ignore_missing_projects //vendor/qcom/opensource/audio-kernel:pineapple_gki_volcano_audio_dist -- --dist_dir=${OUT_DIR}/../../vendor/qcom/opensource/audio-kernel
+
+################################################################################
+
+# Moto DLKM
+
+cd ${ROOT_DIR}
+
+export MAKE_ARGS="CONFIG_BOARD_USES_DOUBLE_TAP_CTRL=y CONFIG_DRM_PANEL_EVENT_NOTIFICATIONS=y CONFIG_ENABLE_GTP_PALM_CANCEL=y CONFIG_GTP_ENABLE_PM_QOS=y CONFIG_GTP_FOD=y CONFIG_GTP_GHOST_LOG_CAPTURE=y CONFIG_GTP_LAST_TIME=y CONFIG_GTP_LIMIT_USE_SUPPLIER=y CONFIG_HYBRIDSWAP=y CONFIG_HYBRIDSWAP_CORE=y CONFIG_HYBRIDSWAP_SWAPD=y CONFIG_HYBRIDSWAP_ZRAM=y CONFIG_ILI_TOUCH_LAST_TIME=y CONFIG_INPUT_TOUCHSCREEN_MMI=y CONFIG_INPUT_TOUCHSCREEN_MMI_NVT=y CONFIG_NOVA_TOUCH_LAST_TIME=y CONFIG_PHIO_TIMEOUT_FIX=y CONFIG_SGM4154X_CHARGER_NAME= CONFIG_SWITCHEDCAP_DUMP=y CONFIG_SX937X_POWER_SUPPLY_ONLINE=y CONFIG_TOF_COMPILE_FIX=y CONFIG_TOUCHSCREEN_CYPRESS_CYTTSP5=y CONFIG_TOUCHSCREEN_CYPRESS_CYTTSP5_DEVICETREE_SUPPORT=y CONFIG_TOUCHSCREEN_CYPRESS_CYTTSP5_DEVICE_ACCESS_API=y CONFIG_TOUCHSCREEN_GOODIX_BRL_SPI=y CONFIG_USE_MMI_CHARGER=y CONFIG_WIRELESS_CPS4035B=y MODULE_KERNEL_VERSION=5.15 TARGET_BUILD_VARIANT=user KBUILD_MIXED_TREE=${DIST_DIR}"
+
+export MOTO_EXT_MODULES=("input/misc/goodix_fod_mmi" "misc/utag" "mmi_annotate" "mmi_info" "moto_reboot_reason" "moto_f_usbnet" "power/bm_adsp_ulog" "watchdogtest" "power/mmi_charger" "mmi_relay" "power/qti_glink_charger" "power/mmi_lpd_mitigate" "power/qpnp_adaptive_charge" "sensors" "input/touchscreen/touchscreen_mmi" "input/misc/goodix_fod_mmi" "input/touchscreen/goodix_berlin_mmi" "ese/st54spi_gpio" "nfc/st21nfc" "uwb/qm35" "misc/sx937x_multi" "regulator/wl2868c" "input/misc/vl53L1_14_1_2" "misc/mmi_sys_temp")
+
+for EXT_MODULES in ${MOTO_EXT_MODULES[@]}; do
+EXT_MOD=..//motorola/kernel/modules/drivers/${EXT_MODULES}
+EXT_MOD_REL=../$EXT_MOD
+mkdir -p ${OUT_DIR}/${EXT_MOD_REL}
+make -C ${EXT_MOD} M=${EXT_MOD_REL} KERNEL_SRC=${ROOT_DIR}/${KERNEL_DIR} O=${OUT_DIR} ${CC_LD_ARG} ${MAKE_ARGS}
+done
