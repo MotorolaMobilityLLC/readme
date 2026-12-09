@@ -1,0 +1,228 @@
+Moto kernel build script
+=========================
+
+Builds the kernel component from the public Motorola kernel tree for the
+Moto / MT6765 platform, Android 12, Linux 4.19.
+Source tag: MotorolaMobilityLLC/kernel-mtk MMI-SOWS32.121-66-25.
+
+DELIVERABLES
+------------
+  build_kernel_Moto.sh
+  README-Moto.txt
+
+The delivered product is the build script; kernel artifacts are generated
+by running it.
+
+TARGET
+------
+  arch:      arm64
+  defconfig: Moto_defconfig
+  kernel:    4.19.191
+  product:   Moto
+
+HOST REQUIREMENTS
+-----------------
+Linux x86-64 host with Bash and GNU Make. Install the usual kernel build
+helpers before the first build. On Debian/Ubuntu:
+
+  sudo apt-get update
+  sudo apt-get install build-essential bc bison flex libssl-dev libelf-dev git
+
+`git` is also needed if the source tree is cloned rather than unpacked.
+Run the script with Bash; do not invoke it with `sh`.
+
+SOURCE TREE
+-----------
+The script needs a kernel tree with `arch/arm64/Makefile`. It accepts either
+layout:
+
+  Moto-work/
+  |-- build_kernel_Moto.sh
+  `-- kernel/                  # public tag source
+
+or the script placed directly in the kernel root (next to Makefile).
+
+Example acquisition:
+
+  mkdir -p ~/Moto-work
+  cd ~/Moto-work
+  git clone --depth 1 --branch MMI-SOWS32.121-66-25 \
+    https://github.com/MotorolaMobilityLLC/kernel-mtk.git kernel
+
+An extracted source archive can be used instead; place it as `kernel/`.
+
+TOOLCHAIN
+---------
+The public tag does not include compilers. The script has no built-in
+toolchain paths; both variables below are required.
+
+  CLANG_BIN       directory containing AOSP Clang r383902 tools
+  CROSS_COMPILE   arm64 target prefix, for example aarch64-linux-gnu-
+
+CLANG_BIN must provide:
+
+  clang
+  ld.lld
+  llvm-objcopy
+  llvm-strip
+  llvm-ar
+  llvm-nm
+
+Tested toolchain:
+
+  AOSP Clang 11.0.1 (r383902) + LLD 11.0.1
+
+Android prebuilt source:
+
+  https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/
+
+Use the Clang r383902 prebuilt from an Android 11/AOSP tree, or an
+equivalent package. The directory name is not fixed; set CLANG_BIN to
+wherever the binaries are installed.
+
+EXPORT
+------
+Set the paths once in the shell before running the script:
+
+  export CLANG_BIN="$HOME/toolchains/clang-r383902/bin"
+  export CROSS_COMPILE=aarch64-linux-gnu-
+  export JOBS=8
+
+Verify the required executables before building:
+
+  test -x "$CLANG_BIN/clang"
+  test -x "$CLANG_BIN/ld.lld"
+  test -x "$CLANG_BIN/llvm-objcopy"
+
+If any test fails, correct CLANG_BIN and export it again.
+
+USAGE
+-----
+  cd ~/Moto-work
+  ./build_kernel_Moto.sh --check
+  ./build_kernel_Moto.sh
+
+Required environment:
+  CLANG_BIN, CROSS_COMPILE
+
+Optional environment:
+  CLANG_TRIPLE, DEFCONFIG, OUT, JOBS
+
+OUTPUT
+------
+  out-Moto/arch/arm64/boot/Image.gz
+  out-Moto/vmlinux
+  out-Moto/System.map
+  out-Moto/.config
+  out-Moto/**/*.ko
+
+
+Save the following content as an executable shell script(build_kernel.sh) and perform the compilation operation:
+#!/bin/bash
+#
+# borag kernel build: Motorola kernel-mtk / Android 12 / Linux 4.19.
+# Source tag: MotorolaMobilityLLC/kernel-mtk MMI-SOWS32.121-66-25.
+# This script builds the arm64 kernel image and in-tree modules.
+set -euo pipefail
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+
+if [[ -f $PWD/Makefile && -f $PWD/arch/arm64/Makefile ]]; then
+    :
+elif [[ -f "$script_dir/kernel/Makefile" && -f "$script_dir/kernel/arch/arm64/Makefile" ]]; then
+    cd "$script_dir/kernel"
+else
+    echo "error: kernel tree not found; run from the project root or kernel root" >&2
+    exit 1
+fi
+
+readonly arch=arm64
+readonly defconfig=${DEFCONFIG:-borag_defconfig}
+readonly jobs=${JOBS:-$(nproc 2>/dev/null || echo 1)}
+: "${CLANG_BIN:?CLANG_BIN must be set; export CLANG_BIN=<clang-r383902/bin>}"
+: "${CROSS_COMPILE:?CROSS_COMPILE must be set; export CROSS_COMPILE=aarch64-linux-gnu-}"
+readonly clang_bin=$CLANG_BIN
+readonly cross=$CROSS_COMPILE
+readonly clang_triple=${CLANG_TRIPLE:-aarch64-linux-gnu-}
+readonly out_dir=${OUT:-out-borag}
+
+die() { echo "error: $*" >&2; exit 1; }
+
+usage() {
+    cat <<'EOF'
+borag kernel build: Motorola kernel-mtk / Android 12 / Linux 4.19.
+
+Usage:
+  ./build_kernel_borag.sh [--check]
+  ./build_kernel_borag.sh --help
+
+Environment (required):
+  CLANG_BIN        AOSP Clang r383902 bin directory
+  CROSS_COMPILE    arm64 target prefix (for example aarch64-linux-gnu-)
+
+Environment (optional):
+  CLANG_TRIPLE     Clang target triple (default: aarch64-linux-gnu-)
+  DEFCONFIG        Kernel defconfig (default: borag_defconfig)
+  OUT              Output directory (default: out-borag)
+  JOBS             Parallel make jobs (default: nproc)
+
+Output:
+  <OUT>/arch/arm64/boot/Image.gz
+  <OUT>/vmlinux, System.map, .config
+  <OUT>/**/*.ko
+EOF
+}
+
+check_environment() {
+    [[ -f Makefile ]] || die "not a kernel tree: Makefile not found in $PWD"
+    [[ -f arch/arm64/Makefile ]] || die "not an arm64 kernel tree: arch/arm64/Makefile not found"
+    [[ -f arch/arm64/configs/$defconfig ]] || die "defconfig not found: arch/arm64/configs/$defconfig"
+    [[ -n $cross ]] || die "CROSS_COMPILE is empty"
+    local tool
+    for tool in clang ld.lld llvm-objcopy llvm-strip llvm-ar llvm-nm; do
+        [[ -x "$clang_bin/$tool" ]] || die "Clang tool not found: $clang_bin/$tool"
+    done
+    [[ $jobs =~ ^[1-9][0-9]*$ ]] || die "JOBS must be a positive integer: $jobs"
+}
+
+case ${1:-} in
+    -h|--help) usage; exit 0 ;;
+    --check) check_environment; echo "source tree: $PWD"; echo "defconfig: $defconfig"; echo "CLANG_BIN: $clang_bin"; echo "CROSS_COMPILE: $cross"; exit 0 ;;
+    '') ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+check_environment
+
+export PATH="$clang_bin:$PATH"
+export LD_LIBRARY_PATH="$clang_bin/../lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+make_args=(O="$out_dir" ARCH="$arch" CROSS_COMPILE="$cross"
+    CC="$clang_bin/clang" LD="$clang_bin/ld.lld"
+    AR="$clang_bin/llvm-ar" NM="$clang_bin/llvm-nm"
+    OBJCOPY="$clang_bin/llvm-objcopy"
+    CLANG_TRIPLE="$clang_triple" LLVM=1 LLVM_IAS=1)
+
+echo '=== borag kernel build ==='
+echo "source tree:  $PWD"
+echo "arch:         $arch"
+echo "defconfig:    $defconfig"
+echo "jobs:         $jobs"
+echo "CLANG_BIN:    $clang_bin"
+echo "CROSS_COMPILE=$cross"
+echo "OUT:          $out_dir"
+
+rm -rf "$out_dir"
+make -j"$jobs" "${make_args[@]}" "$defconfig"
+make -j"$jobs" "${make_args[@]}" olddefconfig
+make -j"$jobs" "${make_args[@]}" Image.gz modules
+
+image="$out_dir/arch/arm64/boot/Image.gz"
+[[ -s $image ]] || die "build finished but $image is missing"
+release=$(cat "$out_dir/include/config/kernel.release" 2>/dev/null || echo unknown)
+modules=$(find "$out_dir" -type f -name '*.ko' | wc -l)
+
+echo '=== Build complete ==='
+echo "release: $release"
+echo "Image:   $image"
+echo "modules: $modules"
