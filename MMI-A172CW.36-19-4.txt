@@ -1,0 +1,362 @@
+
+A172CW.36-19-4 For TBD
+
+# sync code publish
+
+---
+
+git clone -b android16-release https://android.googlesource.com/platform/build/bazel_common_rules/  kernel_platform/build/bazel_common_rules
+
+git clone https://android.googlesource.com/platform/prebuilts/build-tools/ kernel_platform/prebuilts/build-tools
+
+git clone https://android.googlesource.com/kernel/prebuilts/build-tools/ kernel_platform/prebuilts/kernel-build-tools
+
+git clone https://android.googlesource.com/platform/prebuilts/rust/ kernel_platform/prebuilts/rust
+
+git clone https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/ kernel_platform/prebuilts/clang/host/linux-x86 or kernel_platform/prebuilts/clang-tools
+
+git clone https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8/ kernel_platform/prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8
+
+git clone https://android.googlesource.com/platform/system/tools/mkbootimg/ system/tools/mkbootimg
+
+git clone https://android.googlesource.com/platform/prebuilts/rust-toolchain/linux-x86 kernel_platform/prebuilts/rust-toolchain/linux-x86
+
+git clone https://android.googlesource.com/platform/prebuilts/jdk/jdk11/ kernel_platform/prebuilts/jdk/jdk11
+
+git clone https://android.googlesource.com/platform/external/dtc/ kernel_platform/external/dtc
+
+git clone https://android.googlesource.com/platform/external/bazel-rules-python/ kernel_platform/external/bazel-rules-python
+
+git clone https://android.googlesource.com/platform/external/bazel-rules-cc/ kernel_platform/external/bazel-rules-cc
+
+git clone https://android.googlesource.com/platform/external/bazel-platforms/ kernel_platform/external/bazel-platforms
+
+git clone https://android.googlesource.com/platform/external/absl-py/ kernel_platform/external/absl-py
+
+git clone https://android.googlesource.com/platform/external/avb kernel_platform/external/avb
+
+git clone https://android.googlesource.com/platform/external/argp-standalone kernel_platform/external/argp-standalone
+
+git clone https://android.googlesource.com/platform/external/obstack kernel_platform/external/obstack
+
+git clone https://android.googlesource.com/platform/external/kmod kernel_platform/external/kmod
+
+git clone https://android.googlesource.com/platform/external/dwarves kernel_platform/external/dwarves
+
+git clone https://android.googlesource.com/platform/external/bazel-skylib/ kernel_platform/external/bazel-skylib
+
+git clone https://android.googlesource.com/platform/external/bazel-rules-pkg/ kernel_platform/external/bazel-rules-pkg
+
+git clone https://android.googlesource.com/platform/external/bazel-rules-shell/ kernel_platform/external/bazel-rules-shell
+
+git clone https://android.googlesource.com/platform/external/bazel-rules-license/ kernel_platform/external/bazel-rules-license
+
+git clone https://android.googlesource.com/platform/external/bazel-contrib-supply-chain kernel_platform/external/bazel-contrib-supply-chain
+
+git clone https://android.googlesource.com/platform/external/bazelbuild-rules_rust kernel_platform/external/bazelbuild-rules_rust
+
+git clone https://android.googlesource.com/platform/external/bazel-contrib-rules_devicetree kernel_platform/external/bazel-contrib-rules_devicetree
+
+git clone https://android.googlesource.com/platform/external/lz4 kernel_platform/external/lz4
+
+git clone https://android.googlesource.com/platform/external/toybox kernel_platform/external/toybox
+
+git clone https://android.googlesource.com/platform/external/pigz kernel_platform/external/pigz
+
+git clone https://android.googlesource.com/platform/external/zlib kernel_platform/external/zlib
+
+git clone https://android.googlesource.com/platform/external/zopfli kernel_platform/external/zopfli
+
+git clone https://android.googlesource.com/platform/external/zstd kernel_platform/external/zstd
+
+kernel && modules sync:
+-----------------------
+
+Kernel source
+git clone git@github.com:MotorolaMobilityLLC/kernel-common.git kernel_platform/common
+
+git clone git@github.com:MotorolaMobilityLLC/kernel-msm.git kernel_platform/soc-repo
+
+DLKM module
+git clone git@github.com:MotorolaMobilityLLC/vendor*.git vendor/*
+e.g:
+git clone git@github.com:MotorolaMobilityLLC/vendor-qcom-opensource-data-kernel.git vendor/qcom/opensource/data-kernel
+
+Devicetree module
+git clone git@github.com:MotorolaMobilityLLC/kernel-*-devicetree.git vendor/qcom/opensource/*-devicetree
+e.g:
+git clone git@github.com:MotorolaMobilityLLC/kernel-video-devicetree.git vendor/qcom/opensource/video-devicetree
+
+git clone git@github.com:MotorolaMobilityLLC/motorola-kernel-modules.git motorola/kernel/modules
+
+===================================
+
+export BOARD_KERNEL_VARIANT=perf
+export TARGET_PRODUCT=wukong
+export TARGET_BOARD_PLATFORM=art
+export KERNEL_DIR=./soc-repo
+export ANDROID_BUILD_TOP=$PWD
+export PRODUCT_TYPE="g"
+
+export ROOT_DIR=$PWD/kernel_platform
+export KLEAF_INTERNAL_ROOT_DIR_REALPATH=$ROOT_DIR
+export KLEAF_REPO_DIR=$ROOT_DIR
+
+export ANDROID_KP_OUT_DIR="${ROOT_DIR}/out/msm-kernel-${TARGET_BOARD_PLATFORM}-${BOARD_KERNEL_VARIANT}"
+export ANDROID_EXT_MODULES_COMMON_OUT=${ANDROID_BUILD_TOP}/out/target/product/${TARGET_PRODUCT}/obj/DLKM_OBJ
+export ANDROID_EXT_MODULES_OUT=${ANDROID_EXT_MODULES_COMMON_OUT}/kernel_platform
+export DIST_DIR=${ANDROID_KP_OUT_DIR}/dist
+export HOST_DIR=${ANDROID_KP_OUT_DIR}/host
+export UNSTRIPPED_DIR=${DIST_DIR}/unstripped
+export MODULES_STAGING_DIR=${ANDROID_EXT_MODULES_OUT}/staging
+export MODULES_PRIVATE_DIR=${ANDROID_EXT_MODULES_OUT}/private
+export MODULE_UAPI_HEADERS_DIR=${ANDROID_EXT_MODULES_OUT}/module_uapi_headers
+export CLANG_TRIPLE=
+export CROSS_COMPILE=
+export CROSS_COMPILE_COMPAT=
+export CROSS_COMPILE_ARM32=
+export ARCH=arm64
+export SUBARCH=
+export MAKE_GOALS="modules dtbs"
+export HOSTCC=clang
+export HOSTCXX=clang++
+export CC=clang
+export LD=ld.lld
+export AR=llvm-ar
+export NM=llvm-nm
+export OBJCOPY=llvm-objcopy
+export OBJDUMP=llvm-objdump
+export READELF=llvm-readelf
+export OBJSIZE=llvm-size
+export STRIP=llvm-strip
+export MAKEFLAGS='-j96'
+export CC_LD_ARG="LLVM=1 DEPMOD=depmod DTC=$ROOT_DIR/build/kernel/build-tools/path/linux-x86/dtc"
+export USERCFLAGS="--target=aarch64-linux-android31 -Wno-unused-function --sysroot=${ROOT_DIR}/prebuilts/ndk-r26/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+export USERLDFLAGS="--target=aarch64-linux-android31 -fuse-ld=lld --rtlib=compiler-rt --sysroot=${ROOT_DIR}/prebuilts/ndk-r26/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+rm -rf ${ROOT_DIR}/build/kernel/build-tools/sysroot
+export HOSTCFLAGS="-I${ROOT_DIR}/prebuilts/kernel-build-tools/linux-x86/include -I${ROOT_DIR}/prebuilts/kernel-build-tools/linux-x86/lib64"
+export HOSTLDFLAGS="-Wl,-rpath,${ROOT_DIR}/prebuilts/kernel-build-tools/linux-x86/lib64 -fuse-ld=lld --rtlib=compiler-rt "
+export KCPPFLAGS="-ffile-prefix-map=${ROOT_DIR}=/proc/self/cwd"
+
+export PATH="$KLEAF_REPO_DIR/prebuilts/clang/host/linux-x86/clang-r536225/bin:$KLEAF_REPO_DIR/prebuilts/build-tools/path/linux-x86:$KLEAF_REPO_DIR/prebuilts/build-tools/linux-x86/bin:$KLEAF_REPO_DIR/prebuilts/kernel-build-tools/linux-x86/bin:$KLEAF_REPO_DIR/prebuilts/rust/linux-x86/1.82.0/bin:$KLEAF_REPO_DIR/prebuilts/clang-tools/linux-x86/bin:/usr/bin:/bin:/usr/local/bin"
+
+bash ${ROOT_DIR}/build/kernel/build_defconfig.sh ${TARGET_BOARD_PLATFORM} ${BOARD_KERNEL_VARIANT} ${TARGET_PRODUCT}_${PRODUCT_TYPE}
+
+bash ${ROOT_DIR}/build/kernel/build_kernel_product.sh ${TARGET_PRODUCT}_${PRODUCT_TYPE} ${TARGET_BOARD_PLATFORM} ${BOARD_KERNEL_VARIANT}
+
+cd ${ROOT_DIR}
+ln -fs ../vendor
+ln -fs ../motorola
+
+mkdir -p ${ROOT_DIR}/prebuilts/kernel-build-tools/linux-x86/lib64
+mkdir -p ${ROOT_DIR}/prebuilts/kernel-build-tools/linux-x86/include
+
+if [ ! -f "${ROOT_DIR}/build/msm_kernel_extensions.bzl" ] && [ -f "${ROOT_DIR}/soc-repo/kleaf-scripts/msm_kernel_extensions.bzl" ]; then
+ln -fs "../soc-repo/kleaf-scripts/msm_kernel_extensions.bzl" "${ROOT_DIR}/build/msm_kernel_extensions.bzl"
+fi
+
+# Fix native.py_binary removal in Bazel 7+ for dist.bzl
+DIST_BZL="${ROOT_DIR}/build/bazel_common_rules/dist/dist.bzl"
+if [ -f "${DIST_BZL}" ] && grep -q 'native\.py_binary' "${DIST_BZL}"; then
+    grep -q 'rules_python//python:defs.bzl' "${DIST_BZL}" || sed -i '1i load("@rules_python//python:defs.bzl", "py_binary")' "${DIST_BZL}"
+    sed -i 's/native\.py_binary/py_binary/g' "${DIST_BZL}"
+fi
+
+# Setup dummy ndk-r26 sysroot stubs if ndk-r26 is not present
+NDK_SYSROOT=${ROOT_DIR}/prebuilts/ndk-r26/toolchains/llvm/prebuilt/linux-x86_64/sysroot
+if [ ! -d "${NDK_SYSROOT}" ]; then
+    mkdir -p ${NDK_SYSROOT}/usr/include && touch ${NDK_SYSROOT}/usr/include/dummy.h
+    for arch in aarch64-linux-android arm-linux-androideabi i686-linux-android x86_64-linux-android; do
+        mkdir -p ${NDK_SYSROOT}/usr/lib/${arch}/31
+        touch ${NDK_SYSROOT}/usr/lib/${arch}/libc.a ${NDK_SYSROOT}/usr/lib/${arch}/libdl.a \
+              ${NDK_SYSROOT}/usr/lib/${arch}/libm.a ${NDK_SYSROOT}/usr/lib/${arch}/liblog.a ${NDK_SYSROOT}/usr/lib/${arch}/libstdc++.a
+        for f in libc.so libdl.so libm.so liblog.so crtbegin_dynamic.o crtbegin_static.o crtbegin_so.o crtend_android.o crtend_so.o; do
+            touch ${NDK_SYSROOT}/usr/lib/${arch}/31/${f}
+        done
+    done
+fi
+
+if [ ! -f "${ROOT_DIR}/build/msm_kernel_extensions.bzl" ] && [ -f "${ROOT_DIR}/soc-repo/kleaf-scripts/msm_kernel_extensions.bzl" ]; then
+ln -fs "${ROOT_DIR}/soc-repo/kleaf-scripts/msm_kernel_extensions.bzl" "${ROOT_DIR}/build/msm_kernel_extensions.bzl"
+fi
+
+# Ensure gki_system_dlkm_modules exists for build_module.sh
+mkdir -p ${ROOT_DIR}/soc-repo/android
+if [ -f "${ROOT_DIR}/common/android/gki_system_dlkm_modules" ]; then
+    ln -fs "${ROOT_DIR}/common/android/gki_system_dlkm_modules" "${ROOT_DIR}/soc-repo/android/gki_system_dlkm_modules"
+else
+    touch "${ROOT_DIR}/soc-repo/android/gki_system_dlkm_modules"
+fi
+
+if [ ! -f $ROOT_DIR/build.config ]; then
+echo """[ -z \"\${VARIANT}\" ] && VARIANT=${BOARD_KERNEL_VARIANT}
+KERNEL_DIR=./soc-repo
+. ./soc-repo/build.config.msm.${TARGET_BOARD_PLATFORM}
+""" | tee $ROOT_DIR/build.config
+fi
+
+build_flags=(
+"--//soc-repo:skip_abl=true"
+"--//soc-repo:skip_abi=true"
+"--incompatible_sandbox_hermetic_tmp=false"
+"--noenable_workspace"
+"--override_module=rules_kotlin=${ROOT_DIR}/build/kernel/kleaf/bzlmod/fake_modules/rules_kotlin"
+"--override_module=protobuf=${ROOT_DIR}/build/kernel/kleaf/bzlmod/fake_modules/protobuf"
+"--override_module=rules_java=${ROOT_DIR}/build/kernel/kleaf/bzlmod/fake_modules/rules_java"
+)
+
+${ROOT_DIR}/tools/bazel query --ui_event_filters=-info --noshow_progress 'filter('\''art_perf*'\'', //soc-repo/...)'
+
+${ROOT_DIR}/tools/bazel --output_user_root=${ROOT_DIR}/bazel-cache build ${build_flags[@]} --define=DIST_DIR=${DIST_DIR} //soc-repo:art_perf_dist
+${ROOT_DIR}/tools/bazel --output_user_root=${ROOT_DIR}/bazel-cache run ${build_flags[@]} --define=DIST_DIR=${DIST_DIR} //soc-repo:art_perf_dist -- --dist_dir=${DIST_DIR}
+${ROOT_DIR}/tools/bazel --output_user_root=${ROOT_DIR}/bazel-cache run ${build_flags[@]} --define=DIST_DIR=${DIST_DIR} //soc-repo:art_perf_dtc_dist -- --dist_dir=${DIST_DIR}
+
+# Sync kernel artifacts to DIST_DIR if missing
+if [ ! -f "${DIST_DIR}/Module.symvers" ]; then
+    mkdir -p "${DIST_DIR}"
+    SYMVERS_FILE=$(find -L ${ROOT_DIR}/bazel-bin -name "Module.symvers" | head -n 1)
+    [ -n "${SYMVERS_FILE}" ] && cp -fv "${SYMVERS_FILE}" "${DIST_DIR}/"
+    CONFIG_FILE=$(find -L ${ROOT_DIR}/bazel-bin -name ".config" | head -n 1)
+    [ -n "${CONFIG_FILE}" ] && cp -fv "${CONFIG_FILE}" "${DIST_DIR}/"
+fi
+
+DTS build
+---------
+
+projects=(
+vendor/qcom/opensource/audio-devicetree
+vendor/qcom/opensource/bt-devicetree
+vendor/qcom/opensource/camera-devicetree
+vendor/qcom/opensource/data-devicetree
+vendor/qcom/opensource/display-devicetree
+vendor/qcom/opensource/dsp-devicetree
+vendor/qcom/opensource/eSE-devicetree
+vendor/qcom/opensource/eva-devicetree
+vendor/qcom/opensource/fingerprint-devicetree
+vendor/qcom/opensource/graphics-devicetree
+vendor/qcom/opensource/mm-devicetree
+vendor/qcom/opensource/mmrm-devicetree
+vendor/qcom/opensource/nfc-devicetree
+vendor/qcom/opensource/securemsm-devicetree
+vendor/qcom/opensource/synx-devicetree
+vendor/qcom/opensource/video-devicetree
+vendor/qcom/opensource/wlan/wlan-devicetree
+)
+
+for project in "${projects[@]}";  do
+if [ -e "${ANDROID_BUILD_TOP}/${project}/Makefile" ]; then
+cd ${ROOT_DIR}&& EXT_MODULES=../${project}
+OUT_DIR=${ANDROID_EXT_MODULES_OUT} EXT_MODULES=${EXT_MODULES}  KERNEL_KIT=${DIST_DIR} ./build/build_module.sh dtbs
+fi
+done
+
+DLKM build
+----------
+
+cat << 'EOF' > soc-repo/kleaf-scripts/techpack_modules.bzl
+load("//build/bazel_common_rules/dist:dist.bzl", "copy_to_dist_dir")
+
+def define_techpack_modules(target, msm_target, variant):
+    techpack_targets = [
+        "//vendor/qcom/opensource/fingerprint:{}_qbt_handler".format(target),
+        "//vendor/qcom/opensource/bt-kernel:{}_btpower".format(target),
+        "//vendor/qcom/opensource/bt-kernel:{}_radio-i2c-rtc6226-qca".format(target),
+        "//vendor/qcom/opensource/bt-kernel:{}_btfm_slim_codec".format(target),
+        "//vendor/qcom/opensource/bt-kernel:{}_btfmcodec".format(target),
+        "//vendor/qcom/opensource/bt-kernel:{}_bt_fm_swr".format(target),
+        "//vendor/qcom/opensource/bt-kernel:{}_spi_cnss_proto".format(target),
+        "//vendor/qcom/opensource/dsp-kernel:{}_frpc-adsprpc".format(target),
+        "//vendor/qcom/opensource/eva-kernel:{}_eva_modules".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_smcinvoke_dlkm".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_qcrypto-msm_dlkm".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_tz_log_dlkm".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_qseecom_dlkm".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_hdcp_qseecom_dlkm".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_qce50_dlkm".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_qcedev-mod_dlkm".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_qrng_dlkm".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_smmu_proxy_dlkm".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_tmecom-intf_dlkm".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_seccam_test_driver".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_hdcp2p2_test".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_si_core_test".format(target),
+        "//vendor/qcom/opensource/securemsm-kernel:{}_tornado_mod".format(target),
+        "//vendor/qcom/opensource/synx-kernel:{}_modules".format(target),
+        "//vendor/qcom/opensource/touch-drivers:{}_touch_modules".format(target),
+        "//vendor/qcom/opensource/datarmnet:{}_rmnet_ctl".format(target),
+        "//vendor/qcom/opensource/datarmnet:{}_rmnet_core".format(target),
+        "//vendor/qcom/opensource/datarmnet-ext/aps:{}_aps".format(target),
+        "//vendor/qcom/opensource/datarmnet-ext/offload:{}_offload".format(target),
+        "//vendor/qcom/opensource/datarmnet-ext/perf:{}_perf".format(target),
+        "//vendor/qcom/opensource/datarmnet-ext/perf_tether:{}_perf_tether".format(target),
+        "//vendor/qcom/opensource/datarmnet-ext/mem:{}_rmnet_mem".format(target),
+        "//vendor/qcom/opensource/datarmnet-ext/sch:{}_sch".format(target),
+        "//vendor/qcom/opensource/datarmnet-ext/shs:{}_shs".format(target),
+        "//vendor/qcom/opensource/datarmnet-ext/wlan:{}_wlan".format(target),
+        "//vendor/qcom/opensource/mm-drivers/sync_fence:{}_sync_fence".format(target),
+        "//vendor/qcom/opensource/mm-drivers/hw_fence:{}_msm_hw_fence".format(target),
+        "//vendor/qcom/opensource/mm-drivers/hfi_core:{}_msm_hfi_core".format(target),
+        "//vendor/qcom/opensource/mm-drivers/msm_ext_display:{}_msm_ext_display".format(target),
+        "//vendor/qcom/opensource/mmrm-driver:{}_mmrm_driver".format(target),
+        "//vendor/qcom/opensource/audio-kernel:{}_modules".format(target),
+        "//vendor/qcom/opensource/dataipa:{}_gsim".format(target),
+        "//vendor/qcom/opensource/dataipa:{}_ipam".format(target),
+        "//vendor/qcom/opensource/dataipa:{}_ipanetm".format(target),
+        "//vendor/qcom/opensource/data-kernel/drivers/smem-mailbox:{}_smem_mailbox".format(target),
+        "//vendor/qcom/opensource/graphics-kernel:{}_msm_kgsl".format(target),
+        "//vendor/qcom/opensource/video-driver:{}_video_modules".format(target),
+        "//vendor/qcom/opensource/display-drivers:{}_msm_drm".format(target),
+        "//vendor/qcom/opensource/wlan/qcacld-3.0:{}_qca_cld_peach-v2".format(target),
+        "//vendor/qcom/opensource/wlan/qcacld-3.0:{}_qca_cld_kiwi-v2".format(target),
+        "//vendor/qcom/opensource/wlan/qcacld-3.0:{}_qca_cld_wcn7750".format(target),
+        "//vendor/qcom/opensource/wlan/platform:{}_cnss2".format(target),
+        "//vendor/qcom/opensource/wlan/platform:{}_cnss_plat_ipc_qmi_svc".format(target),
+        "//vendor/qcom/opensource/wlan/platform:{}_icnss2".format(target),
+        "//vendor/qcom/opensource/wlan/platform:{}_cnss_nl".format(target),
+        "//vendor/qcom/opensource/wlan/platform:{}_cnss_prealloc".format(target),
+        "//vendor/qcom/opensource/wlan/platform:{}_cnss_utils".format(target),
+        "//vendor/qcom/opensource/wlan/platform:{}_wlan_firmware_service".format(target),
+        "//vendor/st/opensource/eSE-driver:{}_stm_st54se_gpio".format(target),
+        "//vendor/st/opensource/driver:{}_stm_nfc_i2c".format(target),
+        "//vendor/nxp/opensource/driver:{}_nxp-nci".format(target),
+    ]
+
+    copy_to_dist_dir(
+        name = "{}_all_vendor_module_dist".format(target),
+        data = techpack_targets,
+        dist_dir = "../device/qcom/canoe-kernel/techpack",
+        flat = True,
+        wipe_dist_dir = False,
+        allow_duplicate_filenames = False,
+        mode_overrides = {"**/*": "644"},
+        log = "info",
+    )
+EOF
+
+${ROOT_DIR}/tools/bazel --output_user_root=${ROOT_DIR}/bazel-cache run ${build_flags[@]} --define=DIST_DIR=${DIST_DIR} //soc-repo:art_perf_all_vendor_module_dist
+
+./tools/bazel run ${build_flags[@]} --//vendor/qcom/opensource/camera-kernel:project_name=art //vendor/qcom/opensource/camera-kernel:art_perf_camera_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../vendor/qcom/opensource/camera-kernel
+
+# Base common modules required by other Motorola DLKMs
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/sensors:art_perf_sensors_class_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/sensors
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/mmi_info:art_perf_mmi_info_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/mmi_info
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/misc/utag:art_perf_utags_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/misc/utag
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/power/qti_glink_charger_v2:art_perf_qti_glink_charger_v2_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/power/qti_glink_charger_v2
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/input/touchscreen/touchscreen_mmi:art_perf_touchscreen_mmi_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/input/touchscreen/touchscreen_mmi
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/watchdogtest:art_perf_watchdogtest_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/watchdogtest
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/power/bm_adsp_ulog:art_perf_bm_adsp_ulog_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/power/bm_adsp_ulog
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/moto_f_usbnet:art_perf_moto_f_usbnet_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/moto_f_usbnet
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/power/mmi_glink_charger:art_perf_mmi_glink_charger_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/power/mmi_glink_charger
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/mmi_annotate:art_perf_mmi_annotate_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/mmi_annotate
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/misc/mmi_sys_temp:art_perf_mmi_sys_temp_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/misc/mmi_sys_temp
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/misc/hall:art_perf_hall_phone_case_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/misc/hall
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/moto_sched:art_perf_moto_sched_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/moto_sched
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/misc/sarsensor/semtech/sx937x:art_perf_sx937x_sar_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/misc/sarsensor/semtech/sx937x
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/moto_binder:art_perf_moto_binder_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/moto_binder
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/moto_reboot_reason:art_perf_moto_reboot_reason_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/moto_reboot_reason
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/power/qpnp_adaptive_charge:art_perf_qpnp_adaptive_charge_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/power/qpnp_adaptive_charge
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/moto_mmap_fault:art_perf_moto_mmap_fault_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/moto_mmap_fault
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/mmi_relay:art_perf_mmi_relay_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/mmi_relay
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/moto_swap5:art_perf_moto_swap5_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/moto_swap5
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/regulator/cam_aw37004:art_perf_cam_aw37004_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/regulator/cam_aw37004
+./tools/bazel run ${build_flags[@]} //motorola/kernel/modules/drivers/input/touchscreen/goodix_thp:art_perf_goodix_brl_thp_dist -- --destdir=${ANDROID_EXT_MODULES_OUT}/soc-repo/../../motorola/kernel/modules/drivers/input/touchscreen/goodix_thp
